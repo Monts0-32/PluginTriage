@@ -1,0 +1,19 @@
+name: PluginDoctor
+version: ${version}
+main: ${mainClass}
+api-version: '${apiVersion}'
+authors: [PluginDoctor]
+description: Audits installed plugins and flags outdated, broken, or risky ones.
+website: https://github.com/Monts0-32/PluginTriage
+commands:
+  pluginhealth:
+    description: Audit installed plugins and show a health report.
+    usage: |
+      /pluginhealth - show the plugin health table
+      /pluginhealth <name> - detailed view for one plugin
+      /pluginhealth export - dump the report to plugins/PluginDoctor/report.json
+    permission: plugindoctor.use
+permissions:
+  plugindoctor.use:
+    description: Allows use of /pluginhealth
+    default: op
