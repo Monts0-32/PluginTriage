@@ -9,8 +9,7 @@ description = "Audits installed Paper plugins and flags outdated, broken, or ris
 java {
     toolchain {
         // Minecraft 26.4 requires Java 25, and the 26.4 paper-api jar is
-        // built for JVM 25+. The plugin itself is still compiled to run on
-        // any modern server (see options.release below).
+        // built for JVM 25+.
         languageVersion.set(JavaLanguageVersion.of(25))
     }
 }

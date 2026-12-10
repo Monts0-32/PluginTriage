@@ -11,6 +11,13 @@ Built for **Paper 26.4** (Minecraft 26.4) and **Java 25**. Older
 > after 1.21.11. PluginTriage understands both schemes when comparing
 > plugin `api-version` declarations against the running server.
 
+## Downloading
+
+Pre-built jars for each supported Minecraft version live in
+[`releases/`](releases/), named by plugin version and supported MC range —
+for example `pluginTriage-1.0.0 (MC 1.21 - 1.21.11).jar` and
+`pluginTriage-1.0.0 (MC 26.4).jar`. Pick the one matching your server.
+
 ## What it checks
 
 | Check | What gets flagged |
