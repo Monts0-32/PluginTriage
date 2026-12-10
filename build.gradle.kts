@@ -8,7 +8,10 @@ description = "Audits installed Paper plugins and flags outdated, broken, or ris
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        // Minecraft 26.4 requires Java 25, and the 26.4 paper-api jar is
+        // built for JVM 25+. The plugin itself is still compiled to run on
+        // any modern server (see options.release below).
+        languageVersion.set(JavaLanguageVersion.of(25))
     }
 }
 
@@ -21,7 +24,9 @@ repositories {
 
 dependencies {
     // Paper API is provided by the server at runtime; compile only.
-    compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
+    // Minecraft moved to year-based versions after 1.21.11 (26.1, 26.2, ...);
+    // 26.4 is the current line. API artifacts follow "MC.build.N-channel".
+    compileOnly("io.papermc.paper:paper-api:26.4.build.58-alpha")
     // Gson ships with the Paper server; compile-only so we don't shade it.
     compileOnly("com.google.code.gson:gson:2.11.0")
 }
@@ -29,7 +34,7 @@ dependencies {
 tasks.processResources {
     val props = mapOf(
         "version" to project.version.toString(),
-        "apiVersion" to "1.21",
+        "apiVersion" to "26.4",
         "mainClass" to "com.plugintriage.PluginTriage",
     )
     inputs.properties(props)
@@ -40,7 +45,9 @@ tasks.processResources {
 
 tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"
-    options.release.set(21)
+    // MC 26.4 requires a Java 25 runtime, and the 26.4 Paper API jar is
+    // itself Java 25 bytecode - so we must compile at that level too.
+    options.release.set(25)
     options.compilerArgs.add("-Xlint:deprecation")
 }
 

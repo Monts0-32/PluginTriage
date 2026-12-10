@@ -27,30 +27,30 @@ import java.util.jar.JarFile;
 public final class DeprecatedApiScanner {
 
     /** A known deprecated or removed API surface. */
-    private record DeprecatedApi(String match, boolean prefix, String note) {
+    private record DeprecatedApi(String match, boolean prefix, String label, String note) {
     }
 
     /** Class-level and method-level entries we look for. */
-    private record MethodRef(String className, String methodName, String note) {
+    private record MethodRef(String className, String methodName, String label, String note) {
     }
 
     private static final List<DeprecatedApi> CLASS_LEVEL = List.of(
-            new DeprecatedApi("org/bukkit/material/", true,
+            new DeprecatedApi("org/bukkit/material/", true, "bukkit material data",
                     "org.bukkit.material.* (legacy material data; removed from the API in 1.13)"),
-            new DeprecatedApi("org/bukkit/achievement/", true,
+            new DeprecatedApi("org/bukkit/achievement/", true, "bukkit achievements",
                     "org.bukkit.achievement.* (replaced by advancements in 1.12)"),
-            new DeprecatedApi("org/bukkit/util/Consumer", false,
+            new DeprecatedApi("org/bukkit/util/Consumer", false, "bukkit Consumer",
                     "org.bukkit.util.Consumer (replaced by java.util.function.Consumer, removed in 1.20.4)"),
-            new DeprecatedApi("net/minecraft/server/v1_", true,
+            new DeprecatedApi("net/minecraft/server/v1_", true, "versioned NMS",
                     "version-specific NMS internals (net.minecraft.server.v1_*) - breaks on every MC update"),
-            new DeprecatedApi("org/bukkit/craftbukkit/", true,
+            new DeprecatedApi("org/bukkit/craftbukkit/", true, "CraftBukkit internals",
                     "CraftBukkit internals (org.bukkit.craftbukkit.*) - not part of the API, breaks across builds")
     );
 
     private static final List<MethodRef> METHOD_LEVEL = List.of(
-            new MethodRef("org/bukkit/inventory/ItemStack", "setDurability",
+            new MethodRef("org/bukkit/inventory/ItemStack", "setDurability", "ItemStack#setDurability",
                     "ItemStack#setDurability (removed in 1.13, use ItemMeta damage)"),
-            new MethodRef("org/bukkit/inventory/ItemStack", "getDurability",
+            new MethodRef("org/bukkit/inventory/ItemStack", "getDurability", "ItemStack#getDurability",
                     "ItemStack#getDurability (removed in 1.13, use ItemMeta damage)")
     );
 
@@ -86,8 +86,8 @@ public final class DeprecatedApiScanner {
     }
 
     private void scanJar(PluginScanResult result, JarFile jar) throws IOException {
-        // Matched API note -> which classes reference it.
-        Map<String, List<String>> hits = new LinkedHashMap<>();
+        // Matched API label -> (note, classes that reference it).
+        Map<String, Hit> hits = new LinkedHashMap<>();
 
         var entries = jar.entries();
         while (entries.hasMoreElements()) {
@@ -105,25 +105,36 @@ public final class DeprecatedApiScanner {
             for (DeprecatedApi api : CLASS_LEVEL) {
                 byte[] pattern = api.match().getBytes(StandardCharsets.UTF_8);
                 if (indexOf(data, pattern) >= 0) {
-                    hits.computeIfAbsent(api.note(), k -> new ArrayList<>()).add(cls);
+                    hit(hits, api.label(), api.note()).classes().add(cls);
                 }
             }
             for (MethodRef ref : METHOD_LEVEL) {
                 byte[] classPattern = ref.className().getBytes(StandardCharsets.UTF_8);
                 byte[] methodPattern = ref.methodName().getBytes(StandardCharsets.UTF_8);
                 if (indexOf(data, classPattern) >= 0 && indexOf(data, methodPattern) >= 0) {
-                    hits.computeIfAbsent(ref.note(), k -> new ArrayList<>()).add(cls);
+                    hit(hits, ref.label(), ref.note()).classes().add(cls);
                 }
             }
         }
 
-        for (var hit : hits.entrySet()) {
-            String where = hit.getValue().size() == 1
-                    ? hit.getValue().get(0)
-                    : hit.getValue().size() + " classes, e.g. " + hit.getValue().get(0);
+        for (var e : hits.entrySet()) {
+            String label = e.getKey();
+            List<String> classes = e.getValue().classes();
+            String where = classes.size() == 1
+                    ? classes.get(0)
+                    : classes.size() + " classes, e.g. " + classes.get(0);
             result.add(Issue.warn("DEPRECATED_API",
-                    "Uses deprecated/removed API: " + hit.getKey() + " [" + where + "]"));
+                    "Uses deprecated/removed API: " + e.getValue().note() + " [" + where + "]",
+                    "removed API: " + label));
         }
+    }
+
+    /** A matched deprecated API: the full note and the classes referencing it. */
+    private record Hit(String note, List<String> classes) {
+    }
+
+    private static Hit hit(Map<String, Hit> hits, String label, String note) {
+        return hits.computeIfAbsent(label, k -> new Hit(note, new ArrayList<>()));
     }
 
     private static byte[] readEntry(JarFile jar, JarEntry entry) throws IOException {

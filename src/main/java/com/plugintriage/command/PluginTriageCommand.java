@@ -1,6 +1,7 @@
 package com.plugintriage.command;
 
 import com.plugintriage.PluginTriage;
+import com.plugintriage.model.Issue;
 import com.plugintriage.model.PluginScanResult;
 import com.plugintriage.report.ReportExporter;
 import net.kyori.adventure.text.Component;
@@ -15,9 +16,11 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * Implements {@code /plugintriage}:
@@ -28,9 +31,6 @@ import java.util.function.Consumer;
  * </ul>
  */
 public final class PluginTriageCommand implements CommandExecutor, TabCompleter {
-
-    private static final int NAME_COL = 26;
-    private static final int VERSION_COL = 14;
 
     private final PluginTriage plugin;
 
@@ -121,30 +121,45 @@ public final class PluginTriageCommand implements CommandExecutor, TabCompleter 
     private Component renderTable(List<PluginScanResult> results) {
         long errors = results.stream().filter(r -> r.status() == PluginScanResult.Status.ERROR).count();
         long warnings = results.stream().filter(r -> r.status() == PluginScanResult.Status.WARNING).count();
+        long healthy = results.stream().filter(r -> r.issues().isEmpty()).count();
+
+        // Worst problems first: errors, then warnings, info, healthy last.
+        List<PluginScanResult> ordered = results.stream()
+                .sorted(Comparator
+                        .comparingInt((PluginScanResult r) -> switch (r.status()) {
+                            case ERROR -> 0;
+                            case WARNING -> 1;
+                            case INFO -> 2;
+                            case HEALTHY -> 3;
+                        })
+                        .thenComparing(r -> r.metadata().name().toLowerCase(Locale.ROOT)))
+                .toList();
 
         TextComponent.Builder out = Component.text();
         out.append(Component.text("========== Plugin Triage ==========", NamedTextColor.AQUA, TextDecoration.BOLD))
-                .append(Component.newline())
-                .append(Component.text(headerLine(), NamedTextColor.GRAY, TextDecoration.BOLD))
                 .append(Component.newline());
 
-        for (PluginScanResult r : results) {
+        for (PluginScanResult r : ordered) {
             out.append(row(r)).append(Component.newline());
         }
 
         out.append(Component.text("------------------------------------", NamedTextColor.GRAY))
                 .append(Component.newline())
-                .append(Component.text(results.size() + " plugins scanned: ", NamedTextColor.GRAY))
-                .append(Component.text(errors + " error(s)", NamedTextColor.RED))
-                .append(Component.text(", ", NamedTextColor.GRAY))
-                .append(Component.text(warnings + " warning(s)", NamedTextColor.YELLOW));
+                .append(Component.text(results.size() + " plugins: ", NamedTextColor.GRAY))
+                .append(Component.text(errors + " errors", NamedTextColor.RED))
+                .append(Component.text(" · ", NamedTextColor.GRAY))
+                .append(Component.text(warnings + " warnings", NamedTextColor.YELLOW))
+                .append(Component.text(" · ", NamedTextColor.GRAY))
+                .append(Component.text(healthy + " healthy", NamedTextColor.GREEN));
+        if (errors + warnings > 0) {
+            out.append(Component.newline())
+                    .append(Component.text("Details: /plugintriage <name> · full report: /plugintriage export",
+                            NamedTextColor.GRAY));
+        }
         return out.build();
     }
 
-    private String headerLine() {
-        return pad("Plugin", NAME_COL) + pad("Version", VERSION_COL) + pad("Status", 8) + "Issue";
-    }
-
+    /** One scannable line per plugin: icon, bold name, version, then short issue summaries. */
     private Component row(PluginScanResult r) {
         var meta = r.metadata();
         NamedTextColor color = switch (r.status()) {
@@ -152,27 +167,30 @@ public final class PluginTriageCommand implements CommandExecutor, TabCompleter 
             case WARNING -> NamedTextColor.YELLOW;
             case ERROR -> NamedTextColor.RED;
         };
-
-        String name = truncate(meta.name().isEmpty()
-                ? meta.jar().getFileName().toString() : meta.name(), NAME_COL - 2);
-        String version = truncate(meta.version(), VERSION_COL - 2);
-        String status = switch (r.status()) {
-            case HEALTHY -> "OK";
-            case INFO -> "INFO";
-            case WARNING -> "WARN";
-            case ERROR -> "ERROR";
+        String icon = switch (r.status()) {
+            case HEALTHY -> "[+]";
+            case INFO -> "[i]";
+            case WARNING -> "[!]";
+            case ERROR -> "[X]";
         };
-        String issueText = "- no issues -";
-        var worst = r.worstIssue();
-        if (worst != null) {
-            issueText = worst.message();
-            if (r.issues().size() > 1) {
-                issueText += " (+" + (r.issues().size() - 1) + " more)";
-            }
-        }
 
-        String plain = pad(name, NAME_COL) + pad(version, VERSION_COL) + pad(status, 8) + issueText;
-        return Component.text(plain, color);
+        String name = meta.name().isEmpty() && meta.jar() != null
+                ? meta.jar().getFileName().toString() : meta.name();
+        String version = meta.version().isEmpty() ? "?" : meta.version();
+
+        TextComponent.Builder line = Component.text()
+                .append(Component.text(icon + " ", color))
+                .append(Component.text(name, color, TextDecoration.BOLD))
+                .append(Component.text(" " + version, NamedTextColor.GRAY));
+
+        if (!r.issues().isEmpty()) {
+            String summaries = r.issues().stream()
+                    .map(Issue::summary)
+                    .distinct()
+                    .collect(Collectors.joining(" · "));
+            line.append(Component.text(" — " + summaries, color));
+        }
+        return line.build();
     }
 
     // ---------------------------------------------------------------------
@@ -249,13 +267,6 @@ public final class PluginTriageCommand implements CommandExecutor, TabCompleter 
             return s + "  ";
         }
         return s + " ".repeat(width - s.length()) + "  ";
-    }
-
-    private static String truncate(String s, int maxWidth) {
-        if (s.length() <= maxWidth) {
-            return s;
-        }
-        return s.substring(0, Math.max(0, maxWidth - 1)) + "…";
     }
 
     // ---------------------------------------------------------------------

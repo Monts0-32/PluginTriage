@@ -59,10 +59,12 @@ public final class DependencyAnalyzer {
             PluginScanResult target = byName.get(key(dep));
             if (target == null) {
                 r.add(Issue.error("MISSING_DEPENDENCY",
-                        "Missing hard dependency: '" + dep + "' is not installed."));
+                        "Missing hard dependency: '" + dep + "' is not installed.",
+                        "missing dependency '" + dep + "'"));
             } else if (!target.metadata().loaded()) {
                 r.add(Issue.error("BROKEN_DEPENDENCY",
-                        "Hard dependency '" + dep + "' is present but failed to load."));
+                        "Hard dependency '" + dep + "' is present but failed to load.",
+                        "dependency '" + dep + "' failed to load"));
             }
         }
 
@@ -70,7 +72,8 @@ public final class DependencyAnalyzer {
             if (!byName.containsKey(key(soft))) {
                 r.add(Issue.info("MISSING_SOFT_DEPENDENCY",
                         "Soft dependency '" + soft + "' is not present (optional, "
-                                + "some features may be disabled)."));
+                                + "some features may be disabled).",
+                        "soft dependency '" + soft + "' absent"));
             }
         }
     }
@@ -96,7 +99,8 @@ public final class DependencyAnalyzer {
                 r.add(Issue.warn("DEPENDENCY_API_MISMATCH",
                         "Declares api-version " + meta.apiVersion() + " but hard dependency '"
                                 + dep + "' declares " + target.metadata().apiVersion()
-                                + " - major API mismatch, behavior may break."));
+                                + " - major API mismatch, behavior may break.",
+                        "api-version mismatch with '" + dep + "'"));
             }
         }
     }
@@ -168,7 +172,8 @@ public final class DependencyAnalyzer {
             PluginScanResult r = byName.get(node);
             if (r != null) {
                 r.add(Issue.error("CYCLIC_DEPENDENCY",
-                        "Part of a dependency cycle: " + describeCycle(node, edges) + "."));
+                        "Part of a dependency cycle: " + describeCycle(node, edges) + ".",
+                        "dependency cycle"));
             }
         }
     }

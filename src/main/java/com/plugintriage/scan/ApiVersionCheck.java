@@ -35,7 +35,8 @@ public final class ApiVersionCheck {
         if (declared == null) {
             if (meta.loaded()) {
                 r.add(Issue.warn("NO_API_VERSION",
-                        "No api-version declared (legacy plugin, may rely on removed behavior)."));
+                        "No api-version declared (legacy plugin, may rely on removed behavior).",
+                        "no api-version (legacy)"));
             }
             return;
         }
@@ -44,11 +45,13 @@ public final class ApiVersionCheck {
         if (cmp > 0) {
             r.add(Issue.error("API_VERSION_TOO_NEW",
                     "Declares api-version " + declared + " but this server runs "
-                            + minecraftVersion + " - it cannot load here."));
+                            + minecraftVersion + " - it cannot load here.",
+                    "requires MC " + declared + "+"));
         } else if (cmp < 0) {
             r.add(Issue.warn("API_VERSION_OUTDATED",
                     "Possibly outdated: declares api-version " + declared
-                            + " (server runs " + minecraftVersion + ")."));
+                            + " (server runs " + minecraftVersion + ").",
+                    "api-version " + declared + " outdated"));
         }
     }
 

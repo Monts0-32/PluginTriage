@@ -4,7 +4,12 @@ A Paper server plugin that audits every installed plugin on startup and on
 demand, flagging what is broken or at risk so server owners don't have to
 check each plugin page by hand.
 
-Built for **Java 21** and **Paper 1.21.x**.
+Built for **Paper 26.4** (Minecraft 26.4) and **Java 25**. Older
+1.21.x-compatible builds are available from the history of this repository.
+
+> Minecraft moved from `1.21.x` to year-based versions (`26.1`, `26.2`, ...)
+> after 1.21.11. PluginTriage understands both schemes when comparing
+> plugin `api-version` declarations against the running server.
 
 ## What it checks
 
@@ -19,12 +24,24 @@ Built for **Java 21** and **Paper 1.21.x**.
 ## Commands
 
 ```
-/plugintriage             # colored health table: Plugin | Version | Status | Issue
+/plugintriage             # colored one-line-per-plugin audit, worst problems first
 /plugintriage <name>      # detailed view: deps, last update date, known issues
 /plugintriage export      # dump plugins/PluginTriage/report.json
 ```
 
-Permission: `plugintriage.use` (default: op).
+`/pluginhealth` works as an alias. Permission: `plugintriage.use` (default: op;
+the legacy `plugindoctor.use` permission still grants it).
+
+The audit output is designed to be scanned at a glance - status icons, bold
+plugin names, and short issue summaries all on one line:
+
+```
+[X] NeedsGhost 0.5 — failed to load · missing dependency 'GhostPlugin'
+[!] LegacyPlugin 2.3.1 — api-version 1.16 outdated · removed API: bukkit material data
+[+] GoodPlugin 1.0.0
+```
+
+Full explanations for every issue are in `/plugintriage <name>`.
 
 ## Configuration (`config.yml`)
 
@@ -42,11 +59,13 @@ scan-on-startup: true
 
 ```bash
 ./gradlew build
-# result: build/libs/PluginTriage-<version>.jar
+# result: build/libs/pluginTriage-<version>.jar
 ```
 
-Requires a JDK 21 toolchain. No external HTTP libraries (`java.net.http` only);
-JSON via Gson, which ships with Paper.
+Requires a JDK 25 toolchain for compilation (Minecraft 26.4 requires a
+Java 25 runtime, and the 26.4 Paper API jar is Java 25 bytecode). Gradle
+8.x itself runs on JDK 21 or newer. No external HTTP libraries
+(`java.net.http` only); JSON via Gson, which ships with Paper.
 
 ## Runtime data
 

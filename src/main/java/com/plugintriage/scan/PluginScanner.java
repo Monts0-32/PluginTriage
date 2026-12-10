@@ -131,7 +131,8 @@ public final class PluginScanner {
             if (group.size() > 1) {
                 for (PluginScanResult r : group) {
                     r.add(Issue.error("DUPLICATE_PLUGIN",
-                            "Another JAR in plugins/ declares the same name: " + r.metadata().name()));
+                            "Another JAR in plugins/ declares the same name: " + r.metadata().name(),
+                            "duplicate plugin name"));
                 }
             }
         }
@@ -161,21 +162,25 @@ public final class PluginScanner {
             meta.name(meta.name().isEmpty() ? jar.getFileName().toString() : meta.name());
             PluginScanResult result = new PluginScanResult(meta);
             result.add(Issue.info("BUNDLED_MOD",
-                    "Ships a fabric.mod.json (bundled mod); not managed as a Bukkit plugin."));
+                    "Ships a fabric.mod.json (bundled mod); not managed as a Bukkit plugin.",
+                    "bundled mod, not a Bukkit plugin"));
             return result;
         }
 
         PluginScanResult result = new PluginScanResult(meta);
         if (meta.source() == PluginMetadata.Source.UNKNOWN) {
             result.add(Issue.error("NO_DESCRIPTOR",
-                    "No plugin.yml or fabric.mod.json found - Bukkit cannot load this JAR."));
+                    "No plugin.yml or fabric.mod.json found - Bukkit cannot load this JAR.",
+                    "no plugin.yml found"));
         } else if (!meta.loaded()) {
             result.add(Issue.error("FAILED_TO_LOAD",
                     "Present in plugins/ but not loaded by the server "
-                            + "(broken plugin.yml, main class threw, or incompatible api-version)."));
+                            + "(broken plugin.yml, main class threw, or incompatible api-version).",
+                    "failed to load"));
         } else if (!meta.enabled()) {
             result.add(Issue.warn("NOT_ENABLED",
-                    "Loaded but currently disabled."));
+                    "Loaded but currently disabled.",
+                    "loaded but disabled"));
         }
         return result;
     }

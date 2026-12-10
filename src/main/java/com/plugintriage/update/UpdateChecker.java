@@ -259,7 +259,8 @@ public final class UpdateChecker {
                 && !info.latestVersion().equalsIgnoreCase(r.metadata().version())) {
             r.add(Issue.info("UPDATE_AVAILABLE",
                     "Newer version available: " + info.latestVersion()
-                            + " (installed: " + r.metadata().version() + ")."));
+                            + " (installed: " + r.metadata().version() + ").",
+                    "update available: " + info.latestVersion()));
         }
         if (info.lastUpdatedMs() == null) {
             return;
@@ -268,7 +269,8 @@ public final class UpdateChecker {
         int threshold = plugin.staleThresholdDays();
         if (days >= threshold) {
             r.add(Issue.warn("STALE",
-                    "Stale: last update " + days + " days ago (" + info.provider() + ")."));
+                    "Stale: last update " + days + " days ago (" + info.provider() + ").",
+                    "stale (" + days + " days without update)"));
         }
     }
 
