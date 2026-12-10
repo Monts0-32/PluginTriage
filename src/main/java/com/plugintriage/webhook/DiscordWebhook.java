@@ -1,11 +1,11 @@
-package com.plugindoctor.webhook;
+package com.plugintriage.webhook;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.plugindoctor.PluginDoctor;
-import com.plugindoctor.model.Issue;
-import com.plugindoctor.model.PluginScanResult;
+import com.plugintriage.PluginTriage;
+import com.plugintriage.model.Issue;
+import com.plugintriage.model.PluginScanResult;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -32,10 +32,10 @@ public final class DiscordWebhook {
 
     private static final Gson GSON = new Gson();
 
-    private final PluginDoctor plugin;
+    private final PluginTriage plugin;
     private final HttpClient http;
 
-    public DiscordWebhook(PluginDoctor plugin) {
+    public DiscordWebhook(PluginTriage plugin) {
         this.plugin = plugin;
         this.http = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(plugin.httpTimeoutSeconds()))
@@ -68,7 +68,7 @@ public final class DiscordWebhook {
         JsonObject payload = new JsonObject();
         JsonArray embeds = new JsonArray();
         JsonObject embed = new JsonObject();
-        embed.addProperty("title", "PluginDoctor: " + errors + " error(s), " + warnings
+        embed.addProperty("title", "PluginTriage: " + errors + " error(s), " + warnings
                 + " warning(s) on " + plugin.getServer().getName());
         embed.addProperty("color", hasErrors ? COLOR_ERROR : COLOR_WARNING);
         embed.addProperty("description", buildDescription(flagged));
@@ -97,7 +97,7 @@ public final class DiscordWebhook {
             sb.append(line);
         }
         if (omitted > 0) {
-            sb.append("+ ").append(omitted).append(" more (see /pluginhealth export)");
+            sb.append("+ ").append(omitted).append(" more (see /plugintriage export)");
         }
         return sb.toString();
     }
@@ -107,7 +107,7 @@ public final class DiscordWebhook {
             HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                     .timeout(Duration.ofSeconds(plugin.httpTimeoutSeconds()))
                     .header("Content-Type", "application/json")
-                    .header("User-Agent", "PluginDoctor")
+                    .header("User-Agent", "PluginTriage")
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());

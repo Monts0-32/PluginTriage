@@ -1,4 +1,4 @@
-package com.plugindoctor.update;
+package com.plugintriage.update;
 
 /**
  * What an update-provider lookup found for a plugin.

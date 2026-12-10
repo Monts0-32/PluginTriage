@@ -1,8 +1,8 @@
-package com.plugindoctor.command;
+package com.plugintriage.command;
 
-import com.plugindoctor.PluginDoctor;
-import com.plugindoctor.model.PluginScanResult;
-import com.plugindoctor.report.ReportExporter;
+import com.plugintriage.PluginTriage;
+import com.plugintriage.model.PluginScanResult;
+import com.plugintriage.report.ReportExporter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -20,28 +20,28 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * Implements {@code /pluginhealth}:
+ * Implements {@code /plugintriage}:
  * <ul>
  *   <li>no args - colored health table for every plugin</li>
  *   <li>{@code <name>} - detailed view for one plugin</li>
- *   <li>{@code export} - dump the report to plugins/PluginDoctor/report.json</li>
+ *   <li>{@code export} - dump the report to plugins/PluginTriage/report.json</li>
  * </ul>
  */
-public final class PluginHealthCommand implements CommandExecutor, TabCompleter {
+public final class PluginTriageCommand implements CommandExecutor, TabCompleter {
 
     private static final int NAME_COL = 26;
     private static final int VERSION_COL = 14;
 
-    private final PluginDoctor plugin;
+    private final PluginTriage plugin;
 
-    public PluginHealthCommand(PluginDoctor plugin) {
+    public PluginTriageCommand(PluginTriage plugin) {
         this.plugin = plugin;
     }
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command,
                              @NotNull String label, @NotNull String[] args) {
-        if (!sender.hasPermission("plugindoctor.use")) {
+        if (!sender.hasPermission("plugintriage.use")) {
             sender.sendMessage(Component.text("You do not have permission to use this command.",
                     NamedTextColor.RED));
             return true;
@@ -77,14 +77,14 @@ public final class PluginHealthCommand implements CommandExecutor, TabCompleter 
 
     /** Runs an async scan, caches the results, then shows {@code after} on the main thread. */
     private void runScan(CommandSender sender, Consumer<List<PluginScanResult>> after) {
-        sender.sendMessage(Component.text("[PluginDoctor] Scanning plugins...",
+        sender.sendMessage(Component.text("[PluginTriage] Scanning plugins...",
                 NamedTextColor.GRAY));
         plugin.runFullScan().whenComplete((results, error) -> {
             Runnable task;
             if (error != null) {
                 plugin.getLogger().warning("Scan failed: " + error);
                 task = () -> sender.sendMessage(Component.text(
-                        "[PluginDoctor] Scan failed - check the server log.", NamedTextColor.RED));
+                        "[PluginTriage] Scan failed - check the server log.", NamedTextColor.RED));
             } else {
                 plugin.setLastResults(results);
                 task = () -> after.accept(results);
@@ -97,11 +97,11 @@ public final class PluginHealthCommand implements CommandExecutor, TabCompleter 
         try {
             ReportExporter exporter = new ReportExporter(plugin);
             java.nio.file.Path out = exporter.export(results);
-            sender.sendMessage(Component.text("[PluginDoctor] Report written to "
+            sender.sendMessage(Component.text("[PluginTriage] Report written to "
                     + out + " (" + results.size() + " plugins scanned).", NamedTextColor.GREEN));
         } catch (IOException e) {
             plugin.getLogger().warning("Could not write report.json: " + e.getMessage());
-            sender.sendMessage(Component.text("[PluginDoctor] Failed to write report.json - "
+            sender.sendMessage(Component.text("[PluginTriage] Failed to write report.json - "
                     + "check the server log.", NamedTextColor.RED));
         }
     }
@@ -123,7 +123,7 @@ public final class PluginHealthCommand implements CommandExecutor, TabCompleter 
         long warnings = results.stream().filter(r -> r.status() == PluginScanResult.Status.WARNING).count();
 
         TextComponent.Builder out = Component.text();
-        out.append(Component.text("========== Plugin Health ==========", NamedTextColor.AQUA, TextDecoration.BOLD))
+        out.append(Component.text("========== Plugin Triage ==========", NamedTextColor.AQUA, TextDecoration.BOLD))
                 .append(Component.newline())
                 .append(Component.text(headerLine(), NamedTextColor.GRAY, TextDecoration.BOLD))
                 .append(Component.newline());
@@ -199,7 +199,7 @@ public final class PluginHealthCommand implements CommandExecutor, TabCompleter 
             out.append(Component.text("No known issues.", NamedTextColor.GREEN));
         } else {
             out.append(Component.text("Known issues:", NamedTextColor.GRAY)).append(Component.newline());
-            for (var issue : r.issues().stream().sorted(com.plugindoctor.model.Issue.BY_SEVERITY).toList()) {
+            for (var issue : r.issues().stream().sorted(com.plugintriage.model.Issue.BY_SEVERITY).toList()) {
                 out.append(Component.text("  [" + issue.severity() + "/" + issue.code() + "] ",
                                 issue.severity().color()))
                         .append(Component.text(issue.message(), NamedTextColor.WHITE))
@@ -265,7 +265,7 @@ public final class PluginHealthCommand implements CommandExecutor, TabCompleter 
     @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command,
                                       @NotNull String alias, @NotNull String[] args) {
-        if (!sender.hasPermission("plugindoctor.use")) {
+        if (!sender.hasPermission("plugintriage.use")) {
             return List.of();
         }
         if (args.length == 1) {

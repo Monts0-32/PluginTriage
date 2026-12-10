@@ -1,9 +1,9 @@
-package com.plugindoctor.deprecation;
+package com.plugintriage.deprecation;
 
-import com.plugindoctor.PluginDoctor;
-import com.plugindoctor.model.Issue;
-import com.plugindoctor.model.PluginMetadata;
-import com.plugindoctor.model.PluginScanResult;
+import com.plugintriage.PluginTriage;
+import com.plugintriage.model.Issue;
+import com.plugintriage.model.PluginMetadata;
+import com.plugintriage.model.PluginScanResult;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -56,9 +56,9 @@ public final class DeprecatedApiScanner {
 
     private static final int MAX_CLASS_BYTES = 8 * 1024 * 1024;
 
-    private final PluginDoctor plugin;
+    private final PluginTriage plugin;
 
-    public DeprecatedApiScanner(PluginDoctor plugin) {
+    public DeprecatedApiScanner(PluginTriage plugin) {
         this.plugin = plugin;
     }
 

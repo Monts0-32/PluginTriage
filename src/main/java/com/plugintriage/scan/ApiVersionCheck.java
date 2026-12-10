@@ -1,8 +1,8 @@
-package com.plugindoctor.scan;
+package com.plugintriage.scan;
 
-import com.plugindoctor.model.Issue;
-import com.plugindoctor.model.PluginMetadata;
-import com.plugindoctor.model.PluginScanResult;
+import com.plugintriage.model.Issue;
+import com.plugintriage.model.PluginMetadata;
+import com.plugintriage.model.PluginScanResult;
 
 import java.util.Comparator;
 import java.util.List;

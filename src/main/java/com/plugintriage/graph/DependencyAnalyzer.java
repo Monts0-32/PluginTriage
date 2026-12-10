@@ -1,8 +1,8 @@
-package com.plugindoctor.graph;
+package com.plugintriage.graph;
 
-import com.plugindoctor.model.Issue;
-import com.plugindoctor.model.PluginMetadata;
-import com.plugindoctor.model.PluginScanResult;
+import com.plugintriage.model.Issue;
+import com.plugintriage.model.PluginMetadata;
+import com.plugintriage.model.PluginScanResult;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

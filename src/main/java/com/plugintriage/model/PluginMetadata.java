@@ -1,4 +1,4 @@
-package com.plugindoctor.model;
+package com.plugintriage.model;
 
 import java.nio.file.Path;
 import java.util.ArrayList;

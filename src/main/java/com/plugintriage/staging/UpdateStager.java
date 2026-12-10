@@ -1,13 +1,13 @@
-package com.plugindoctor.staging;
+package com.plugintriage.staging;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.plugindoctor.PluginDoctor;
-import com.plugindoctor.model.PluginScanResult;
-import com.plugindoctor.update.UpdateInfo;
-import com.plugindoctor.util.RateLimiter;
+import com.plugintriage.PluginTriage;
+import com.plugintriage.model.PluginScanResult;
+import com.plugintriage.update.UpdateInfo;
+import com.plugintriage.util.RateLimiter;
 
 import java.io.IOException;
 import java.net.URI;
@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * Optional update staging: downloads the latest release of a plugin from
- * Modrinth or Spiget into {@code plugins/PluginDoctor/staged/} so the
+ * Modrinth or Spiget into {@code plugins/PluginTriage/staged/} so the
  * server owner can review and apply it manually.
  *
  * <p>Safety rules:
@@ -39,11 +39,11 @@ public final class UpdateStager {
     private static final String MODRINTH = "https://api.modrinth.com/v2";
     private static final String SPIGET = "https://api.spiget.org/v2";
 
-    private final PluginDoctor plugin;
+    private final PluginTriage plugin;
     private final HttpClient http;
     private final RateLimiter limiter;
 
-    public UpdateStager(PluginDoctor plugin, RateLimiter limiter) {
+    public UpdateStager(PluginTriage plugin, RateLimiter limiter) {
         this.plugin = plugin;
         this.limiter = limiter;
         this.http = HttpClient.newBuilder()
@@ -206,7 +206,7 @@ public final class UpdateStager {
     }
 
     private String userAgent() {
-        return "PluginDoctor/" + plugin.getPluginMeta().getVersion()
+        return "PluginTriage/" + plugin.getPluginMeta().getVersion()
                 + " (plugin health auditor; +https://github.com/Monts0-32/PluginTriage)";
     }
 

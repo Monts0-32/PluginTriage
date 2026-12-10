@@ -1,4 +1,4 @@
-package com.plugindoctor.model;
+package com.plugintriage.model;
 
 import net.kyori.adventure.text.format.NamedTextColor;
 

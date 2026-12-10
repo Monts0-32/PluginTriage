@@ -1,10 +1,10 @@
-package com.plugindoctor.scan;
+package com.plugintriage.scan;
 
 import com.google.gson.JsonObject;
-import com.plugindoctor.PluginDoctor;
-import com.plugindoctor.model.Issue;
-import com.plugindoctor.model.PluginMetadata;
-import com.plugindoctor.model.PluginScanResult;
+import com.plugintriage.PluginTriage;
+import com.plugintriage.model.Issue;
+import com.plugintriage.model.PluginMetadata;
+import com.plugintriage.model.PluginScanResult;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginDescriptionFile;
@@ -41,10 +41,10 @@ import java.util.jar.JarFile;
  */
 public final class PluginScanner {
 
-    private final PluginDoctor plugin;
+    private final PluginTriage plugin;
     private final Executor executor;
 
-    public PluginScanner(PluginDoctor plugin, Executor executor) {
+    public PluginScanner(PluginTriage plugin, Executor executor) {
         this.plugin = plugin;
         this.executor = executor;
     }

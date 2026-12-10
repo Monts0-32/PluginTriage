@@ -1,4 +1,4 @@
-package com.plugindoctor.model;
+package com.plugintriage.model;
 
 import java.util.Comparator;
 

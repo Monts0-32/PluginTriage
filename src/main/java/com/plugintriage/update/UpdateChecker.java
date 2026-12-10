@@ -1,14 +1,14 @@
-package com.plugindoctor.update;
+package com.plugintriage.update;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.plugindoctor.PluginDoctor;
-import com.plugindoctor.model.Issue;
-import com.plugindoctor.model.PluginScanResult;
-import com.plugindoctor.util.RateLimiter;
+import com.plugintriage.PluginTriage;
+import com.plugintriage.model.Issue;
+import com.plugintriage.model.PluginScanResult;
+import com.plugintriage.util.RateLimiter;
 
 import java.io.IOException;
 import java.net.URI;
@@ -35,10 +35,10 @@ import java.util.concurrent.TimeUnit;
  *
  * <p>Details:
  * <ul>
- *   <li>All HTTP runs on PluginDoctor's single worker thread; requests are
+ *   <li>All HTTP runs on PluginTriage's single worker thread; requests are
  *       spaced at least {@code http-rate-limit-ms} apart (default 1/sec).</li>
  *   <li>Results are cached in
- *       {@code plugins/PluginDoctor/cache/update-checks.json} for
+ *       {@code plugins/PluginTriage/cache/update-checks.json} for
  *       {@code api-cache-ttl-hours} (default 24h), so restarts and repeated
  *       scans do not re-hit the APIs.</li>
  *   <li>"Not found" results are cached too; network errors are not, so a
@@ -51,12 +51,12 @@ public final class UpdateChecker {
     private static final String SPIGET = "https://api.spiget.org/v2";
     private static final Gson GSON = new Gson();
 
-    private final PluginDoctor plugin;
+    private final PluginTriage plugin;
     private final HttpClient http;
     private final RateLimiter limiter;
     private final Path cacheFile;
 
-    public UpdateChecker(PluginDoctor plugin, RateLimiter limiter) {
+    public UpdateChecker(PluginTriage plugin, RateLimiter limiter) {
         this.plugin = plugin;
         this.limiter = limiter;
         this.http = HttpClient.newBuilder()
@@ -305,7 +305,7 @@ public final class UpdateChecker {
     }
 
     private String userAgent() {
-        return "PluginDoctor/" + plugin.getPluginMeta().getVersion()
+        return "PluginTriage/" + plugin.getPluginMeta().getVersion()
                 + " (plugin health auditor; +https://github.com/Monts0-32/PluginTriage)";
     }
 

@@ -1,6 +1,6 @@
-package com.plugindoctor.model;
+package com.plugintriage.model;
 
-import com.plugindoctor.update.UpdateInfo;
+import com.plugintriage.update.UpdateInfo;
 
 import java.util.ArrayList;
 import java.util.List;

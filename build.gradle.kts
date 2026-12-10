@@ -2,7 +2,7 @@ plugins {
     java
 }
 
-group = "com.plugindoctor"
+group = "com.plugintriage"
 version = "1.0.0"
 description = "Audits installed Paper plugins and flags outdated, broken, or risky ones."
 
@@ -30,7 +30,7 @@ tasks.processResources {
     val props = mapOf(
         "version" to project.version.toString(),
         "apiVersion" to "1.21",
-        "mainClass" to "com.plugindoctor.PluginDoctor",
+        "mainClass" to "com.plugintriage.PluginTriage",
     )
     inputs.properties(props)
     filesMatching("plugin.yml") {
@@ -45,5 +45,5 @@ tasks.withType<JavaCompile> {
 }
 
 tasks.jar {
-    archiveBaseName.set("PluginDoctor")
+    archiveBaseName.set("pluginTriage")
 }

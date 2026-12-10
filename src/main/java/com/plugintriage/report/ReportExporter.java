@@ -1,9 +1,9 @@
-package com.plugindoctor.report;
+package com.plugintriage.report;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.plugindoctor.PluginDoctor;
-import com.plugindoctor.model.PluginScanResult;
+import com.plugintriage.PluginTriage;
+import com.plugintriage.model.PluginScanResult;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,16 +16,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Dumps scan results to {@code plugins/PluginDoctor/report.json} as a
+ * Dumps scan results to {@code plugins/PluginTriage/report.json} as a
  * human- and machine-readable snapshot of the audit.
  */
 public final class ReportExporter {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    private final PluginDoctor plugin;
+    private final PluginTriage plugin;
 
-    public ReportExporter(PluginDoctor plugin) {
+    public ReportExporter(PluginTriage plugin) {
         this.plugin = plugin;
     }
 
@@ -37,7 +37,7 @@ public final class ReportExporter {
     public Path export(List<PluginScanResult> results) throws IOException {
         Map<String, Object> report = new LinkedHashMap<>();
         report.put("generatedAt", Instant.now().toString());
-        report.put("generatedBy", "PluginDoctor " + plugin.getPluginMeta().getVersion());
+        report.put("generatedBy", "PluginTriage " + plugin.getPluginMeta().getVersion());
 
         Map<String, Object> server = new LinkedHashMap<>();
         server.put("minecraftVersion", plugin.getServer().getMinecraftVersion());

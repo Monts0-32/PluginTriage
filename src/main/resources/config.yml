@@ -1,13 +1,13 @@
 # ============================================================
-#  PluginDoctor configuration
+#  PluginTriage configuration
 # ============================================================
 
 # Discord webhook URL. Post a summary of issues to Discord on startup.
 # Leave empty ("") to disable.
 webhook-url: ""
 
-# If true, PluginDoctor downloads the latest compatible release it finds
-# into plugins/PluginDoctor/staged/ (never replaces the running JAR).
+# If true, PluginTriage downloads the latest compatible release it finds
+# into plugins/PluginTriage/staged/ (never replaces the running JAR).
 auto-stage: false
 
 # Plugins whose latest release is older than this many days are
@@ -15,7 +15,7 @@ auto-stage: false
 stale-threshold-days: 90
 
 # How long (in hours) to cache Spigot/Modrinth lookup results in
-# plugins/PluginDoctor/cache/update-checks.json.
+# plugins/PluginTriage/cache/update-checks.json.
 api-cache-ttl-hours: 24
 
 # Rate limit for outgoing HTTP requests to update APIs, in milliseconds.
@@ -25,5 +25,5 @@ http-rate-limit-ms: 1000
 http-timeout-seconds: 10
 
 # Scan plugins automatically on startup. Disable to scan only via
-# /pluginhealth.
+# /plugintriage.
 scan-on-startup: true

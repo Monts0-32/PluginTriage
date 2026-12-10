@@ -1,15 +1,15 @@
-package com.plugindoctor;
+package com.plugintriage;
 
-import com.plugindoctor.command.PluginHealthCommand;
-import com.plugindoctor.deprecation.DeprecatedApiScanner;
-import com.plugindoctor.graph.DependencyAnalyzer;
-import com.plugindoctor.model.PluginScanResult;
-import com.plugindoctor.scan.ApiVersionCheck;
-import com.plugindoctor.scan.PluginScanner;
-import com.plugindoctor.staging.UpdateStager;
-import com.plugindoctor.update.UpdateChecker;
-import com.plugindoctor.util.RateLimiter;
-import com.plugindoctor.webhook.DiscordWebhook;
+import com.plugintriage.command.PluginTriageCommand;
+import com.plugintriage.deprecation.DeprecatedApiScanner;
+import com.plugintriage.graph.DependencyAnalyzer;
+import com.plugintriage.model.PluginScanResult;
+import com.plugintriage.scan.ApiVersionCheck;
+import com.plugintriage.scan.PluginScanner;
+import com.plugintriage.staging.UpdateStager;
+import com.plugintriage.update.UpdateChecker;
+import com.plugintriage.util.RateLimiter;
+import com.plugintriage.webhook.DiscordWebhook;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -25,19 +25,19 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 /**
- * PluginDoctor - audits installed plugins and flags outdated, broken,
+ * PluginTriage - audits installed plugins and flags outdated, broken,
  * or risky ones.
  *
  * <p>The plugin works in two modes:
  * <ul>
  *   <li>Startup scan - runs automatically after the server has loaded all
  *       plugins (see {@code scan-on-startup} in config.yml).</li>
- *   <li>On demand - via the {@code /pluginhealth} command.</li>
+ *   <li>On demand - via the {@code /plugintriage} command.</li>
  * </ul>
  *
- * <p>All state is stored under {@code plugins/PluginDoctor/} - no database.
+ * <p>All state is stored under {@code plugins/PluginTriage/} - no database.
  */
-public final class PluginDoctor extends JavaPlugin implements Listener {
+public final class PluginTriage extends JavaPlugin implements Listener {
 
     /** Single-thread executor for scans and (later) HTTP work; keeps scans off the main thread. */
     private ExecutorService worker;
@@ -54,7 +54,7 @@ public final class PluginDoctor extends JavaPlugin implements Listener {
         createDataLayout();
 
         worker = Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "PluginDoctor-Worker");
+            Thread t = new Thread(r, "PluginTriage-Worker");
             t.setDaemon(true);
             return t;
         });
@@ -65,20 +65,20 @@ public final class PluginDoctor extends JavaPlugin implements Listener {
         updateStager = new UpdateStager(this, limiter);
         webhook = new DiscordWebhook(this);
 
-        var cmd = getCommand("pluginhealth");
+        var cmd = getCommand("plugintriage");
         if (cmd != null) {
-            PluginHealthCommand executor = new PluginHealthCommand(this);
+            PluginTriageCommand executor = new PluginTriageCommand(this);
             cmd.setExecutor(executor);
             cmd.setTabCompleter(executor);
         } else {
-            getLogger().severe("Command 'pluginhealth' missing from plugin.yml!");
+            getLogger().severe("Command 'plugintriage' missing from plugin.yml!");
         }
 
         if (scanOnStartup()) {
             getServer().getPluginManager().registerEvents(this, this);
         }
 
-        getLogger().info("PluginDoctor enabled. Use /pluginhealth to run a plugin audit.");
+        getLogger().info("PluginTriage enabled. Use /plugintriage to run a plugin audit.");
     }
 
     @Override
@@ -91,7 +91,7 @@ public final class PluginDoctor extends JavaPlugin implements Listener {
                 Thread.currentThread().interrupt();
             }
         }
-        getLogger().info("PluginDoctor disabled.");
+        getLogger().info("PluginTriage disabled.");
     }
 
     /**
@@ -132,7 +132,7 @@ public final class PluginDoctor extends JavaPlugin implements Listener {
                 getLogger().info("Startup scan: all " + results.size() + " plugins look healthy.");
             } else {
                 getLogger().warning("Startup scan: " + errors + " error(s), " + warnings
-                        + " warning(s) across " + results.size() + " plugins. Run /pluginhealth for details.");
+                        + " warning(s) across " + results.size() + " plugins. Run /plugintriage for details.");
             }
             // Optional: notify Discord about the findings.
             webhook.sendStartupSummary(results);
@@ -154,7 +154,7 @@ public final class PluginDoctor extends JavaPlugin implements Listener {
         this.lastResults = results;
     }
 
-    /** Creates the plugin's data layout under plugins/PluginDoctor/. */
+    /** Creates the plugin's data layout under plugins/PluginTriage/. */
     private void createDataLayout() {
         Path data = getDataFolder().toPath();
         try {

@@ -1,19 +1,25 @@
-name: PluginDoctor
+name: PluginTriage
 version: ${version}
 main: ${mainClass}
 api-version: '${apiVersion}'
-authors: [PluginDoctor]
+authors: [PluginTriage]
 description: Audits installed plugins and flags outdated, broken, or risky ones.
 website: https://github.com/Monts0-32/PluginTriage
 commands:
-  pluginhealth:
+  plugintriage:
     description: Audit installed plugins and show a health report.
     usage: |
-      /pluginhealth - show the plugin health table
-      /pluginhealth <name> - detailed view for one plugin
-      /pluginhealth export - dump the report to plugins/PluginDoctor/report.json
-    permission: plugindoctor.use
+      /plugintriage - show the plugin health table
+      /plugintriage <name> - detailed view for one plugin
+      /plugintriage export - dump the report to plugins/PluginTriage/report.json
+    permission: plugintriage.use
+    aliases: [pluginhealth]
 permissions:
-  plugindoctor.use:
-    description: Allows use of /pluginhealth
+  plugintriage.use:
+    description: Allows use of /plugintriage
     default: op
+  plugindoctor.use:
+    description: Legacy permission name; still grants /plugintriage
+    default: op
+    children:
+      plugintriage.use: true

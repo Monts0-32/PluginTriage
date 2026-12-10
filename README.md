@@ -1,4 +1,4 @@
-# PluginDoctor
+# PluginTriage
 
 A Paper server plugin that audits every installed plugin on startup and on
 demand, flagging what is broken or at risk so server owners don't have to
@@ -19,12 +19,12 @@ Built for **Java 21** and **Paper 1.21.x**.
 ## Commands
 
 ```
-/pluginhealth             # colored health table: Plugin | Version | Status | Issue
-/pluginhealth <name>      # detailed view: deps, last update date, known issues
-/pluginhealth export      # dump plugins/PluginDoctor/report.json
+/plugintriage             # colored health table: Plugin | Version | Status | Issue
+/plugintriage <name>      # detailed view: deps, last update date, known issues
+/plugintriage export      # dump plugins/PluginTriage/report.json
 ```
 
-Permission: `plugindoctor.use` (default: op).
+Permission: `plugintriage.use` (default: op).
 
 ## Configuration (`config.yml`)
 
@@ -42,7 +42,7 @@ scan-on-startup: true
 
 ```bash
 ./gradlew build
-# result: build/libs/PluginDoctor-<version>.jar
+# result: build/libs/PluginTriage-<version>.jar
 ```
 
 Requires a JDK 21 toolchain. No external HTTP libraries (`java.net.http` only);
@@ -50,11 +50,11 @@ JSON via Gson, which ships with Paper.
 
 ## Runtime data
 
-Everything lives under `plugins/PluginDoctor/` - no database:
+Everything lives under `plugins/PluginTriage/` - no database:
 
 ```
-plugins/PluginDoctor/
-├── report.json              # written by /pluginhealth export
+plugins/PluginTriage/
+├── report.json              # written by /plugintriage export
 ├── cache/update-checks.json # API lookup cache
 └── staged/                  # auto-staged newer releases (auto-stage: true)
 ```

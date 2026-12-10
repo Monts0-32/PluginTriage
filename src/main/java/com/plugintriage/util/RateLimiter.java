@@ -1,7 +1,7 @@
-package com.plugindoctor.util;
+package com.plugintriage.util;
 
 /**
- * Minimum-gap rate limiter for outbound HTTP. All PluginDoctor requests go
+ * Minimum-gap rate limiter for outbound HTTP. All PluginTriage requests go
  * through one shared instance on the worker thread, so the server stays
  * within one request per configured interval across all providers.
  */
