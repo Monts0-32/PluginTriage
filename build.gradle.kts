@@ -8,8 +8,8 @@ description = "Audits installed Paper plugins and flags outdated, broken, or ris
 
 java {
     toolchain {
-        // Minecraft 26.4 requires Java 25, and the 26.4 paper-api jar is
-        // built for JVM 25+.
+        // The entire year-based Minecraft line (26.1+) requires Java 25,
+        // and the 26.1 paper-api jar is built for JVM 25+.
         languageVersion.set(JavaLanguageVersion.of(25))
     }
 }
@@ -23,17 +23,21 @@ repositories {
 
 dependencies {
     // Paper API is provided by the server at runtime; compile only.
-    // Minecraft moved to year-based versions after 1.21.11 (26.1, 26.2, ...);
-    // 26.4 is the current line. API artifacts follow "MC.build.N-channel".
-    compileOnly("io.papermc.paper:paper-api:26.4.build.58-alpha")
+    // Minecraft moved to year-based versions after 1.21.11. We compile
+    // against the OLDEST supported 26.x line (26.1) so every API touched
+    // exists on all later 26.x servers; api-version 26.1 loads everywhere
+    // from 26.1 up. API artifacts follow "MC.build.N-channel".
+    compileOnly("io.papermc.paper:paper-api:26.1.2.build.74-stable")
     // Gson ships with the Paper server; compile-only so we don't shade it.
     compileOnly("com.google.code.gson:gson:2.11.0")
+    // Test-only: JUnit for unit tests of the new scoring and conflict logic.
+    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
 }
 
 tasks.processResources {
     val props = mapOf(
         "version" to project.version.toString(),
-        "apiVersion" to "26.4",
+        "apiVersion" to "26.1",
         "mainClass" to "com.plugintriage.PluginTriage",
     )
     inputs.properties(props)
@@ -44,12 +48,16 @@ tasks.processResources {
 
 tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"
-    // MC 26.4 requires a Java 25 runtime, and the 26.4 Paper API jar is
-    // itself Java 25 bytecode - so we must compile at that level too.
+    // The 26.1 Paper API jar is itself Java 25 bytecode, so compilation
+    // must target 25; every 26.x server runs a Java 25+ runtime.
     options.release.set(25)
     options.compilerArgs.add("-Xlint:deprecation")
 }
 
 tasks.jar {
     archiveBaseName.set("pluginTriage")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }

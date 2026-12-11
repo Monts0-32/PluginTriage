@@ -4,19 +4,22 @@ A Paper server plugin that audits every installed plugin on startup and on
 demand, flagging what is broken or at risk so server owners don't have to
 check each plugin page by hand.
 
-Built for **Paper 26.4** (Minecraft 26.4) and **Java 25**. Older
-1.21.x-compatible builds are available from the history of this repository.
+Built for **Paper 26.1 – 26.4** (Minecraft 26.x) and **Java 25**; an
+additional jar covers the older 1.21.x line on Java 21.
 
 > Minecraft moved from `1.21.x` to year-based versions (`26.1`, `26.2`, ...)
 > after 1.21.11. PluginTriage understands both schemes when comparing
-> plugin `api-version` declarations against the running server.
+> plugin `api-version` declarations against the running server: in the
+> year scheme the year is the compatibility generation, so a plugin
+> declaring `26.1` runs on any later `26.x` without being flagged.
 
 ## Downloading
 
 Pre-built jars for each supported Minecraft version live in
 [`releases/`](releases/), named by plugin version and supported MC range —
 for example `pluginTriage-1.0.0 (MC 1.21 - 1.21.11).jar` and
-`pluginTriage-1.0.0 (MC 26.4).jar`. Pick the one matching your server.
+`pluginTriage-1.0.0 (MC 26.1 - 26.4).jar`. Pick the one matching your
+server.
 
 ## What it checks
 

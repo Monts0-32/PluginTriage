@@ -1,5 +1,9 @@
 package com.plugintriage.deprecation;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.plugintriage.PluginTriage;
 import com.plugintriage.model.Issue;
 import com.plugintriage.model.PluginMetadata;
@@ -7,10 +11,12 @@ import com.plugintriage.model.PluginScanResult;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
@@ -57,6 +63,7 @@ public final class DeprecatedApiScanner {
     private static final int MAX_CLASS_BYTES = 8 * 1024 * 1024;
 
     private final PluginTriage plugin;
+    private final List<RemovedApi> removedApis = loadRemovedApis();
 
     public DeprecatedApiScanner(PluginTriage plugin) {
         this.plugin = plugin;
@@ -178,5 +185,133 @@ public final class DeprecatedApiScanner {
             return i;
         }
         return -1;
+    }
+
+    // ---------------------------------------------------------------------
+    // Feature 6 (deep): method-level removed APIs (per-version resource)
+    // ---------------------------------------------------------------------
+
+    /** A removed-method entry loaded from the per-version JSON resource. */
+    private record RemovedApi(String className, String methodName, String note) {
+    }
+
+    /**
+     * Deep variant: in addition to the STANDARD class-level + hard-coded
+     * method scan, looks up every method in the current MC version's
+     * removed-APIs resource (e.g. {@code removed-apis-26.json}).
+     */
+    public void applyDeep(List<PluginScanResult> results) {
+        apply(results); // first do the lightweight pass
+        if (removedApis.isEmpty()) {
+            return;
+        }
+        String selfName = plugin.getName().toLowerCase(Locale.ROOT);
+        for (PluginScanResult r : results) {
+            PluginMetadata meta = r.metadata();
+            if (!meta.loaded() || meta.jar() == null) {
+                continue;
+            }
+            if (selfName.equals(meta.name().toLowerCase(Locale.ROOT))) {
+                continue;
+            }
+            try (JarFile jar = new JarFile(meta.jar().toFile())) {
+                scanRemovedMethods(r, jar);
+            } catch (IOException e) {
+                plugin.getLogger().fine("Removed-API scan skipped for "
+                        + meta.name() + ": " + e.getMessage());
+            }
+        }
+    }
+
+    private void scanRemovedMethods(PluginScanResult result, JarFile jar) throws IOException {
+        // Same hit grouping by note.
+        Map<String, List<String>> hits = new LinkedHashMap<>();
+        var entries = jar.entries();
+        while (entries.hasMoreElements()) {
+            JarEntry entry = entries.nextElement();
+            String name = entry.getName();
+            if (!name.endsWith(".class") || entry.getSize() > MAX_CLASS_BYTES) {
+                continue;
+            }
+            byte[] data = readEntry(jar, entry);
+            if (data == null || data.length == 0) {
+                continue;
+            }
+            String cls = classFileName(name);
+            for (RemovedApi api : removedApis) {
+                byte[] classPattern = api.className().getBytes(StandardCharsets.UTF_8);
+                byte[] methodPattern = api.methodName().getBytes(StandardCharsets.UTF_8);
+                if (indexOf(data, classPattern) >= 0 && indexOf(data, methodPattern) >= 0) {
+                    hits.computeIfAbsent(api.note(), k -> new ArrayList<>()).add(cls);
+                }
+            }
+        }
+        for (var e : hits.entrySet()) {
+            String where = e.getValue().size() == 1
+                    ? e.getValue().get(0)
+                    : e.getValue().size() + " classes, e.g. " + e.getValue().get(0);
+            result.add(Issue.warn("REMOVED_METHOD",
+                    "Uses removed method: " + e.getKey() + " [" + where + "]",
+                    "removed method: " + e.getKey().split(":")[0]));
+        }
+    }
+
+    /**
+     * Loads the right per-version removed-APIs resource. Picks
+     * {@code removed-apis-26.json} on year-scheme servers (year >= 20),
+     * else {@code removed-apis-1.21.json}. Missing resources are treated
+     * as empty (not an error - feature just no-ops).
+     */
+    private List<RemovedApi> loadRemovedApis() {
+        String resource = "/removed-apis-26.json";
+        try {
+            String v = plugin.getServer().getMinecraftVersion();
+            int first = 0;
+            for (int i = 0; i < v.length(); i++) {
+                if (Character.isDigit(v.charAt(i))) {
+                    first = Integer.parseInt(v.substring(i, i + Math.min(4, v.length() - i)).replaceAll("[^0-9].*", ""));
+                    break;
+                }
+            }
+            // first is the leading digits of the version (e.g. 1 or 26).
+            if (first < 20) {
+                resource = "/removed-apis-1.21.json";
+            }
+        } catch (Exception ignored) {
+            // fall through to default
+        }
+        try (InputStream in = DeprecatedApiScanner.class.getResourceAsStream(resource)) {
+            if (in == null) {
+                plugin.getLogger().fine("No removed-APIs resource at " + resource + " (deep scan will skip method-level checks).");
+                return List.of();
+            }
+            return parseRemovedApis(new InputStreamReader(in, StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            plugin.getLogger().fine("Could not load " + resource + ": " + e.getMessage());
+            return List.of();
+        }
+    }
+
+    private static List<RemovedApi> parseRemovedApis(InputStreamReader reader) {
+        try {
+            JsonElement root = JsonParser.parseReader(reader);
+            if (!root.isJsonArray()) {
+                return List.of();
+            }
+            JsonArray arr = root.getAsJsonArray();
+            List<RemovedApi> out = new ArrayList<>();
+            for (JsonElement el : arr) {
+                JsonObject o = el.getAsJsonObject();
+                String cls = o.has("class") && o.get("class").isJsonPrimitive() ? o.get("class").getAsString() : null;
+                String method = o.has("method") && o.get("method").isJsonPrimitive() ? o.get("method").getAsString() : null;
+                String note = o.has("note") && o.get("note").isJsonPrimitive() ? o.get("note").getAsString() : "";
+                if (cls != null && method != null) {
+                    out.add(new RemovedApi(cls, method, note));
+                }
+            }
+            return out;
+        } catch (Exception e) {
+            return List.of();
+        }
     }
 }

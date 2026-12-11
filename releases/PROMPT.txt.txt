@@ -1,0 +1,93 @@
+You are extending an existing Paper plugin called PluginTriage. The codebase is at [PATH]. It is stable and working — do not refactor or rewrite existing modules. Add new features as new packages/classes alongside existing ones.
+
+## Current state (already working, do not touch)
+- Load health: JAR parsing, plugin.yml + fabric.mod.json, cross-check vs loaded
+- API version check (old/new/missing)
+- Staleness: Modrinth/Spiget lookup, 1 req/s rate limit, 24h cache
+- Dependency graph: cycles, missing hard deps, broken deps, absent soft-depends, incompatible api-versions
+- Deprecated API scan: org.bukkit.material.*, org.bukkit.util.Consumer, versioned NMS, CraftBukkit internals
+- Commands: /plugintriage, /plugintriage <name>, /plugintriage export, /pluginhealth alias
+- Discord webhook (severity-colored summary on startup)
+- Update staging (auto-stage to plugins/PluginTriage/staged/, never swaps)
+- JSON report export to plugins/PluginTriage/report.json
+- Permission: plugintriage.use (default: op)
+
+## Version support (CRITICAL)
+- The plugin ships in TWO variants: one for Paper 1.21.x and one for Paper 26.x
+- Both variants share the same source tree; version-specific code is isolated in separate packages (e.g. `compat.v121` and `compat.v26`)
+- When adding new features, implement them in the shared code and add version-specific shims only where the Paper API differs between 1.21.x and 26.x
+- If a feature is unavailable in one version, gate it behind a runtime check and log a warning rather than crashing
+- Do NOT merge or unify the two compat packages — keep them separate
+- The `removed-apis.json` resource (feature 6) must have per-version entries: `removed-apis-1.21.json` and `removed-apis-26.json`
+
+## Add these features (new packages, new classes, new config keys)
+
+### 1. Risk Classification
+- Classify each plugin into: SAFE / LOW / MEDIUM / HIGH / CRITICAL
+- Scoring: api-version gap (+weight), staleness days (+weight), deprecated API hits (+weight), dependency issues (+weight), load failure (+weight)
+- Weights configurable in config.yml under `risk.weights`
+- Show risk badge in the /plugintriage table (colored)
+- /plugintriage <name> shows the score breakdown
+
+### 2. Runtime Metrics
+- Per plugin: memory footprint (via MemoryUsageEstimator or JVM MemoryPoolMXBean delta), scheduled task count, registered listener count, last logged error (hook into the logger)
+- Add columns or a sub-view: /plugintriage <name> runtime
+- No in-game GUI — keep it console/command-based
+
+### 3. Command & Permission Conflicts
+- Scan all command registrations for: exact name collisions, tab-completion overlaps, permission node collisions
+- Flag which two plugins claim the same command/permission
+- Output in /plugintriage conflicts subcommand
+
+### 3b. Listener Overlap Detection
+- Enumerate all registered EventListeners per plugin (via PluginManager.getEventListeners())
+- Flag when two plugins register listeners for the same event type with the same priority and both are MONITOR=false
+- Classify as MEDIUM risk (potential silent conflict)
+- Output in /plugintriage conflicts
+
+### 4. Duplicate Library Detection
+- Scan all JARs for shared top-level packages (e.g. two plugins both shipping com.google.guava)
+- Flag as MEDIUM risk with a note
+- Configurable ignore list in config.yml
+
+### 5. Dependency Tree View
+- /plugintriage <name> tree — print the full dependency tree (hard + soft + optional) with depth, marking missing/cyclic nodes
+- Load-order analysis: flag plugins that load before their hard dependency
+
+### 6. Bytecode-Level Compatibility
+- Extend the existing deprecated API scan:
+  - Shading collisions: two JARs containing the same fully-qualified class name
+  - Classloader blocks: references to org.bukkit.craftbukkit.v* internals
+  - Method-level: flag calls to methods removed in the current MC version (maintain per-version allowlist files in resources/removed-apis-1.21.json and removed-apis-26.json, update per MC release)
+
+### 7. Export Formats
+- /plugintriage export --format json|txt|html
+- HTML: single self-contained file with inline CSS, severity-colored rows, collapsible sections per plugin
+- TXT: flat, grep-friendly
+
+### 8. Multi-Depth Scan
+- config.yml: scan.depth: basic|standard|deep
+  - basic: load health + api-version + staleness
+  - standard: + dependency graph + command conflicts + listener overlap + duplicate libs
+  - deep: + runtime metrics + bytecode scan + shading collisions
+- Default: standard. /plugintriage --deep overrides for one-off.
+
+### 9. Update Source Auto-Detection
+- For each plugin, detect where updates live: check Modrinth API, Spiget API, and GitHub releases (parse the plugin.yml `website` field for github.com/...)
+- Store the detected source in the report so /plugintriage <name> shows "Update available: v1.2.3 on Modrinth"
+- Only used for the staleness/staging features, no auto-install
+
+## Constraints
+- Java 17, Paper API 1.21.x AND 26.x (dual-variant, see "Version support" section above)
+- No external dependencies beyond what's already in the build (keep it lightweight)
+- All new config keys go under `plugintriage:` in config.yml with sensible defaults
+- All new subcommands go under /plugintriage (no new top-level commands)
+- Keep the startup scan under 5 seconds for a typical 30-plugin server (defer deep scans to on-demand only)
+- Thread-safe: scans run on a dedicated executor, never on the main thread
+- Write unit tests for the new scoring logic and conflict detection
+- Any new code that touches Paper internals (NMS, CraftBukkit, MemoryPoolMXBean) must have a 1.21.x and a 26.x implementation in the respective compat package
+
+## Output
+- List the new files you'll create (note which go in shared code vs. compat.v121 vs. compat.v26)
+- Then implement them one by one
+- After each feature, note what config keys it adds and whether it needs version-specific shims   

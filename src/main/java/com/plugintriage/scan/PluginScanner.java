@@ -89,6 +89,14 @@ public final class PluginScanner {
             if (desc.getLoadBefore() != null) {
                 meta.loadBefore().addAll(desc.getLoadBefore());
             }
+            try {
+                String website = desc.getWebsite();
+                if (website != null && !website.isBlank()) {
+                    meta.website(website);
+                }
+            } catch (Throwable ignored) {
+                // older PluginDescriptionFile without getWebsite
+            }
             meta.source(PluginMetadata.Source.PLUGIN_YML);
             meta.loaded(true);
             meta.enabled(p.isEnabled());
@@ -231,6 +239,7 @@ public final class PluginScanner {
         meta.depend().addAll(yaml.getStringList("depend"));
         meta.softDepend().addAll(yaml.getStringList("softdepend"));
         meta.loadBefore().addAll(yaml.getStringList("loadbefore"));
+        meta.website(yaml.getString("website"));
     }
 
     private void parseFabricModJson(PluginMetadata meta, InputStream in) {

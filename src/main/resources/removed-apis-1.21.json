@@ -1,0 +1,10 @@
+[
+  {"class": "org/bukkit/inventory/ItemStack", "method": "setDurability", "note": "removed in 1.13"},
+  {"class": "org/bukkit/inventory/ItemStack", "method": "getDurability", "note": "removed in 1.13"},
+  {"class": "org/bukkit/material/MaterialData", "method": "toItemStack", "note": "MaterialData removed in 1.13"},
+  {"class": "org/bukkit/entity/HumanEntity", "method": "playEffect", "note": "removed in 1.13"},
+  {"class": "org/bukkit/ChatColor", "method": "valueOf", "note": "no removal - kept as-is"},
+  {"class": "org/bukkit/util/Consumer", "method": "andThen", "note": "org.bukkit.util.Consumer removed in 1.20.4"},
+  {"class": "org/bukkit/event/player/PlayerExpChangeEvent", "method": "setAmount", "note": "no removal - kept as-is"},
+  {"class": "org/bukkit/entity/Player", "method": "setStatistic", "note": "no removal - kept as-is"}
+]

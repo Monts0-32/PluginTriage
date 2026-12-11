@@ -14,12 +14,12 @@ Minecraft moved from `1.21.x` numbering to year-based versions (`26.1`,
 | Jar | Minecraft | Java | Notes |
 |---|---|---|---|
 | `pluginTriage-1.0.0 (MC 1.21 - 1.21.11).jar` | 1.21 – 1.21.11 | 21+ | Classic numbering era; declares `api-version: 1.21` |
-| `pluginTriage-1.0.0 (MC 26.4).jar` | 26.4 | 25+ | Current line; declares `api-version: 26.4` |
+| `pluginTriage-1.0.0 (MC 26.1 - 26.4).jar` | 26.1 – 26.4 | 25+ | Year-based era; declares `api-version: 26.1`, built against the 26.1 API so it runs on every 26.x |
 
 **How to pick:** match your server's Minecraft version to the MC label.
-If you're on 26.4 or newer, use the 26.4 jar — Minecraft 26.4+ requires a
-Java 25 runtime, so older Java 21 bytecode jars are not the tested path
-there.
+The whole 26.x line requires a Java 25 runtime, so there is one jar for all
+of 26.1 through 26.4; a `27.x` server will need a newer release once that
+line exists.
 
 Both jars contain identical plugin code; only the compile target, the
 declared `api-version`, and the Paper API they were built against differ.

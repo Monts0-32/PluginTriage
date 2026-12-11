@@ -1,5 +1,7 @@
 package com.plugintriage.model;
 
+import com.plugintriage.metrics.PluginMetrics;
+import com.plugintriage.risk.RiskScore;
 import com.plugintriage.update.UpdateInfo;
 
 import java.util.ArrayList;
@@ -25,6 +27,8 @@ public final class PluginScanResult {
     private final PluginMetadata metadata;
     private final List<Issue> issues = new ArrayList<>();
     private UpdateInfo updateInfo;
+    private PluginMetrics metrics = PluginMetrics.empty();
+    private RiskScore risk = new RiskScore(com.plugintriage.risk.RiskLevel.SAFE, 0, java.util.Map.of());
 
     public PluginScanResult(PluginMetadata metadata) {
         this.metadata = metadata;
@@ -50,6 +54,28 @@ public final class PluginScanResult {
 
     public void updateInfo(UpdateInfo updateInfo) {
         this.updateInfo = updateInfo;
+    }
+
+    /** Runtime metrics (only populated by DEEP scans). */
+    public PluginMetrics metrics() {
+        return metrics;
+    }
+
+    public void metrics(PluginMetrics metrics) {
+        if (metrics != null) {
+            this.metrics = metrics;
+        }
+    }
+
+    /** Computed risk score. */
+    public RiskScore risk() {
+        return risk;
+    }
+
+    public void risk(RiskScore risk) {
+        if (risk != null) {
+            this.risk = risk;
+        }
     }
 
     /** Most severe issue, or null when there are none. */

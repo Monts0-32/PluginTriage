@@ -1,0 +1,12 @@
+[
+  {"class": "org/bukkit/util/Consumer", "method": "andThen", "note": "removed in 1.20.4 (carried over to 26.x)"},
+  {"class": "org/bukkit/inventory/ItemStack", "method": "setDurability", "note": "removed in 1.13"},
+  {"class": "org/bukkit/inventory/ItemStack", "method": "getDurability", "note": "removed in 1.13"},
+  {"class": "org/bukkit/event/player/PlayerChatEvent", "method": "getPlayer", "note": "AsyncPlayerChatEvent replaced PlayerChatEvent in 1.3"},
+  {"class": "org/bukkit/event/player/PlayerPreLoginEvent", "method": "getAddress", "note": "removed when AsyncPlayerPreLoginEvent landed"},
+  {"class": "net/minecraft/server/v1_", "method": "main", "note": "versioned NMS entry points break on every MC version"},
+  {"class": "org/bukkit/craftbukkit/", "method": "main", "note": "CraftBukkit internal entry points break across builds"},
+  {"class": "org/bukkit/material/MaterialData", "method": "toItemStack", "note": "MaterialData removed in 1.13"},
+  {"class": "org/bukkit/ChatColor", "method": "translateAlternateColorCodes", "note": "no removal - kept as-is"},
+  {"class": "org/bukkit/entity/Player", "method": "playEffect", "note": "no removal - kept as-is"}
+]

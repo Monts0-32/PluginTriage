@@ -5,21 +5,24 @@ import net.kyori.adventure.text.format.NamedTextColor;
 /** Severity of a single issue found during a plugin scan. */
 public enum Severity {
     /** Informational - no action needed, worth knowing. */
-    INFO(NamedTextColor.GREEN),
+    INFO,
     /** Warning - the plugin works, but something is off or risky. */
-    WARN(NamedTextColor.YELLOW),
+    WARN,
     /** Error - the plugin is broken or a serious problem was detected. */
-    ERROR(NamedTextColor.RED);
+    ERROR;
 
-    private final NamedTextColor color;
-
-    Severity(NamedTextColor color) {
-        this.color = color;
-    }
+    private NamedTextColor cachedColor;
 
     /** The color used to render issues of this severity in chat/console. */
     public NamedTextColor color() {
-        return color;
+        if (cachedColor == null) {
+            cachedColor = switch (this) {
+                case INFO -> NamedTextColor.GREEN;
+                case WARN -> NamedTextColor.YELLOW;
+                case ERROR -> NamedTextColor.RED;
+            };
+        }
+        return cachedColor;
     }
 
     /** True if this severity is at least as bad as the given one. */

@@ -1,12 +1,19 @@
 package com.plugintriage;
 
 import com.plugintriage.command.PluginTriageCommand;
+import com.plugintriage.conflicts.ConflictScanner;
 import com.plugintriage.deprecation.DeprecatedApiScanner;
 import com.plugintriage.graph.DependencyAnalyzer;
+import com.plugintriage.libraries.LibraryScanner;
+import com.plugintriage.metrics.MetricsCollector;
 import com.plugintriage.model.PluginScanResult;
+import com.plugintriage.risk.RiskAnalyzer;
 import com.plugintriage.scan.ApiVersionCheck;
 import com.plugintriage.scan.PluginScanner;
+import com.plugintriage.scan.ScanDepth;
+import com.plugintriage.scan.ScanPipeline;
 import com.plugintriage.staging.UpdateStager;
+import com.plugintriage.update.GitHubReleaseChecker;
 import com.plugintriage.update.UpdateChecker;
 import com.plugintriage.util.RateLimiter;
 import com.plugintriage.webhook.DiscordWebhook;
@@ -46,6 +53,12 @@ public final class PluginTriage extends JavaPlugin implements Listener {
     private DeprecatedApiScanner deprecatedApiScanner;
     private UpdateStager updateStager;
     private DiscordWebhook webhook;
+    private RiskAnalyzer riskAnalyzer;
+    private ConflictScanner conflictScanner;
+    private LibraryScanner libraryScanner;
+    private MetricsCollector metricsCollector;
+    private GitHubReleaseChecker githubChecker;
+    private ScanPipeline pipeline;
     private volatile List<PluginScanResult> lastResults;
 
     @Override
@@ -60,10 +73,18 @@ public final class PluginTriage extends JavaPlugin implements Listener {
         });
         RateLimiter limiter = new RateLimiter(httpRateLimitMs());
         scanner = new PluginScanner(this, worker);
-        updateChecker = new UpdateChecker(this, limiter);
+        githubChecker = new GitHubReleaseChecker(this, limiter);
+        updateChecker = new UpdateChecker(this, limiter, githubChecker);
         deprecatedApiScanner = new DeprecatedApiScanner(this);
         updateStager = new UpdateStager(this, limiter);
         webhook = new DiscordWebhook(this);
+        riskAnalyzer = new RiskAnalyzer(this);
+        conflictScanner = new ConflictScanner(this);
+        libraryScanner = new LibraryScanner(this);
+        metricsCollector = new MetricsCollector(this);
+        pipeline = new ScanPipeline(this, worker, updateChecker,
+                deprecatedApiScanner, conflictScanner, libraryScanner,
+                metricsCollector, riskAnalyzer);
 
         var cmd = getCommand("plugintriage");
         if (cmd != null) {
@@ -110,6 +131,25 @@ public final class PluginTriage extends JavaPlugin implements Listener {
             }
             return updated;
         });
+    }
+
+    /**
+     * Depth-aware scan (BASIC/STANDARD/DEEP). Goes through the new
+     * {@link ScanPipeline}, which also runs risk scoring, conflicts, and
+     * (for DEEP) the heavy bytecode + runtime checks.
+     */
+    public CompletableFuture<List<PluginScanResult>> runScan(ScanDepth depth) {
+        return pipeline.run(depth);
+    }
+
+    /** Resolves the configured default scan depth from {@code plugintriage.scan.depth}. */
+    public ScanDepth configuredDepth() {
+        String s = getConfig().getString("plugintriage.scan.depth", "standard");
+        return switch (s.toLowerCase(java.util.Locale.ROOT)) {
+            case "basic" -> ScanDepth.BASIC;
+            case "deep" -> ScanDepth.DEEP;
+            default -> ScanDepth.STANDARD;
+        };
     }
 
     /**

@@ -56,13 +56,26 @@ public final class ApiVersionCheck {
     }
 
     /**
-     * Compares declared api-version against the running version, using only
-     * major.minor: Bukkit api-versions are major.minor ("1.21") and a patch
-     * difference ("1.21" on 1.21.4) is fully supported, not outdated.
+     * Compares declared api-version against the running version.
+     *
+     * <p>Two schemes are in play:
+     * <ul>
+     *   <li>Legacy "1.21.x" - api-versions are major.minor ("1.21"); a
+     *       patch difference is fully supported, so only major.minor is
+     *       compared.</li>
+     *   <li>Year-based "26.1", "26.2", ... - the year is the compatibility
+     *       generation; a plugin declaring 26.1 runs on any later 26.x, so
+     *       only the year is compared.</li>
+     * </ul>
      */
     static int compareApiVersion(String declared, String running) {
         int[] a = parse(declared);
         int[] b = parse(running);
+        boolean yearScheme = a[0] >= 20 || b[0] >= 20;
+        if (yearScheme) {
+            // Compare the year/generation only.
+            return Integer.compare(a[0], b[0]);
+        }
         for (int i = 0; i < 2; i++) {
             int cmp = Integer.compare(a[i], b[i]);
             if (cmp != 0) {

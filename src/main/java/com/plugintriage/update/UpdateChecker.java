@@ -54,11 +54,13 @@ public final class UpdateChecker {
     private final PluginTriage plugin;
     private final HttpClient http;
     private final RateLimiter limiter;
+    private final GitHubReleaseChecker github;
     private final Path cacheFile;
 
-    public UpdateChecker(PluginTriage plugin, RateLimiter limiter) {
+    public UpdateChecker(PluginTriage plugin, RateLimiter limiter, GitHubReleaseChecker github) {
         this.plugin = plugin;
         this.limiter = limiter;
+        this.github = github;
         this.http = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(plugin.httpTimeoutSeconds()))
                 .followRedirects(HttpClient.Redirect.NORMAL)
@@ -85,6 +87,19 @@ public final class UpdateChecker {
             try {
                 JsonObject entry = freshEntry(cache, key, dirty);
                 UpdateInfo info = infoFrom(entry);
+                // GitHub fallback: if Modrinth/Spiget didn't find the plugin
+                // and the plugin.yml declares a github.com website, look up
+                // GitHub Releases directly.
+                if ("none".equals(info.provider())) {
+                    String website = r.metadata().website();
+                    if (website != null && website.contains("github.com/")) {
+                        UpdateInfo gh = github.lookup(website);
+                        if (gh != null) {
+                            info = gh;
+                            dirty.put(key, entry(gh, true));
+                        }
+                    }
+                }
                 r.updateInfo(info);
                 flag(r, info);
             } catch (Exception e) {

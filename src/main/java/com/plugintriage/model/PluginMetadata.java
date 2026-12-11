@@ -31,6 +31,7 @@ public final class PluginMetadata {
     private final List<String> depend = new ArrayList<>();
     private final List<String> softDepend = new ArrayList<>();
     private final List<String> loadBefore = new ArrayList<>();
+    private String website;
     private Path jar = null;
     private Source source = Source.UNKNOWN;
 
@@ -85,6 +86,15 @@ public final class PluginMetadata {
 
     public List<String> loadBefore() {
         return loadBefore;
+    }
+
+    /** Plugin's declared website URL (e.g. GitHub repo), or null. */
+    public String website() {
+        return website;
+    }
+
+    public void website(String website) {
+        this.website = (website == null || website.isBlank()) ? null : website;
     }
 
     /** Path of the JAR this metadata was parsed from (null for runtime-only entries). */

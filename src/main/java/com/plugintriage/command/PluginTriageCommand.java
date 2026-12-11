@@ -1,9 +1,16 @@
 package com.plugintriage.command;
 
 import com.plugintriage.PluginTriage;
+import com.plugintriage.metrics.PluginMetrics;
 import com.plugintriage.model.Issue;
 import com.plugintriage.model.PluginScanResult;
+import com.plugintriage.report.HtmlExporter;
 import com.plugintriage.report.ReportExporter;
+import com.plugintriage.report.TxtExporter;
+import com.plugintriage.risk.RiskLevel;
+import com.plugintriage.risk.RiskScore;
+import com.plugintriage.scan.ScanDepth;
+import com.plugintriage.tree.DependencyTreePrinter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -23,11 +30,16 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
- * Implements {@code /plugintriage}:
+ * Implements {@code /plugintriage} and its subcommands.
+ *
  * <ul>
- *   <li>no args - colored health table for every plugin</li>
- *   <li>{@code <name>} - detailed view for one plugin</li>
- *   <li>{@code export} - dump the report to plugins/PluginTriage/report.json</li>
+ *   <li>no args / {@code --deep} - health table (optionally deep)</li>
+ *   <li>{@code <name>} - detail view for one plugin</li>
+ *   <li>{@code <name> tree} - dependency tree for one plugin</li>
+ *   <li>{@code <name> runtime} - runtime metrics for one plugin (DEEP)</li>
+ *   <li>{@code conflicts} - command/permission/listener overlap report</li>
+ *   <li>{@code export} - dump report (json by default; supports
+ *       {@code --format json|txt|html})</li>
  * </ul>
  */
 public final class PluginTriageCommand implements CommandExecutor, TabCompleter {
@@ -47,39 +59,90 @@ public final class PluginTriageCommand implements CommandExecutor, TabCompleter 
             return true;
         }
 
-        if (args.length == 0) {
-            runScan(sender, results -> sender.sendMessage(renderTable(results)));
-            return true;
-        }
-
-        if (args[0].equalsIgnoreCase("export")) {
-            runScan(sender, results -> export(sender, results));
-            return true;
-        }
-
-        // Detailed view: "<name>" (name may contain spaces, so join).
-        String name = String.join(" ", args);
-        runScan(sender, results -> {
-            PluginScanResult match = findByName(results, name);
-            if (match == null) {
-                sender.sendMessage(Component.text("No scanned plugin named '" + name + "'.",
-                        NamedTextColor.RED));
+        // Strip flags.
+        boolean deep = false;
+        List<String> positional = new ArrayList<>();
+        for (String a : args) {
+            if (a.equalsIgnoreCase("--deep")) deep = true;
+            else if (a.startsWith("--")) {
+                // unknown flag - ignore silently (could be --format etc handled inline)
             } else {
-                sender.sendMessage(renderDetail(match));
+                positional.add(a);
             }
-        });
+        }
+        ScanDepth depth = deep ? ScanDepth.DEEP : plugin.configuredDepth();
+
+        if (positional.isEmpty()) {
+            runScan(sender, depth, results -> sender.sendMessage(renderTable(results)));
+            return true;
+        }
+
+        String head = positional.get(0).toLowerCase(Locale.ROOT);
+        if (head.equals("export")) {
+            String format = extractFormat(args);
+            runScan(sender, depth, results -> export(sender, results, format));
+            return true;
+        }
+        if (head.equals("conflicts")) {
+            runScan(sender, depth, results -> sender.sendMessage(renderConflicts(results)));
+            return true;
+        }
+        if (positional.size() == 1) {
+            String name = positional.get(0);
+            runScan(sender, depth, results -> {
+                PluginScanResult match = findByName(results, name);
+                if (match == null) {
+                    sender.sendMessage(Component.text("No scanned plugin named '" + name + "'.",
+                            NamedTextColor.RED));
+                } else {
+                    sender.sendMessage(renderDetail(match));
+                }
+            });
+            return true;
+        }
+        if (positional.size() >= 2) {
+            String name = positional.get(0);
+            String sub = positional.get(1).toLowerCase(Locale.ROOT);
+            runScan(sender, depth, results -> {
+                PluginScanResult match = findByName(results, name);
+                if (match == null) {
+                    sender.sendMessage(Component.text("No scanned plugin named '" + name + "'.",
+                            NamedTextColor.RED));
+                    return;
+                }
+                if (sub.equals("tree")) {
+                    sender.sendMessage(Component.text(
+                            DependencyTreePrinter.render(results, name), NamedTextColor.WHITE));
+                } else if (sub.equals("runtime")) {
+                    sender.sendMessage(renderRuntime(match));
+                } else {
+                    sender.sendMessage(Component.text("Unknown subcommand '" + sub + "'.",
+                            NamedTextColor.RED));
+                }
+            });
+            return true;
+        }
         return true;
+    }
+
+    /** Pulls "--format X" out of the original args array. */
+    private static String extractFormat(String[] args) {
+        for (int i = 0; i < args.length - 1; i++) {
+            if (args[i].equalsIgnoreCase("--format")) return args[i + 1].toLowerCase(Locale.ROOT);
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------------
     // Scan plumbing
     // ---------------------------------------------------------------------
 
-    /** Runs an async scan, caches the results, then shows {@code after} on the main thread. */
-    private void runScan(CommandSender sender, Consumer<List<PluginScanResult>> after) {
-        sender.sendMessage(Component.text("[PluginTriage] Scanning plugins...",
+    /** Runs an async scan at the requested depth, caches the results, then shows {@code after} on the main thread. */
+    private void runScan(CommandSender sender, ScanDepth depth, Consumer<List<PluginScanResult>> after) {
+        sender.sendMessage(Component.text("[PluginTriage] Scanning plugins ("
+                + (depth == ScanDepth.DEEP ? "deep" : depth.name().toLowerCase(Locale.ROOT)) + ")...",
                 NamedTextColor.GRAY));
-        plugin.runFullScan().whenComplete((results, error) -> {
+        plugin.runScan(depth).whenComplete((results, error) -> {
             Runnable task;
             if (error != null) {
                 plugin.getLogger().warning("Scan failed: " + error);
@@ -93,15 +156,21 @@ public final class PluginTriageCommand implements CommandExecutor, TabCompleter 
         });
     }
 
-    private void export(CommandSender sender, List<PluginScanResult> results) {
+    private void export(CommandSender sender, List<PluginScanResult> results, String formatArg) {
+        String fmt = formatArg != null ? formatArg
+                : plugin.getConfig().getString("plugintriage.export.default-format", "json");
         try {
-            ReportExporter exporter = new ReportExporter(plugin);
-            java.nio.file.Path out = exporter.export(results);
+            java.nio.file.Path out = switch (fmt) {
+                case "txt" -> new TxtExporter(plugin).export(results);
+                case "html" -> new HtmlExporter(plugin).export(results);
+                default -> new ReportExporter(plugin).export(results);
+            };
             sender.sendMessage(Component.text("[PluginTriage] Report written to "
-                    + out + " (" + results.size() + " plugins scanned).", NamedTextColor.GREEN));
+                    + out + " (format " + fmt + ", " + results.size() + " plugins).",
+                    NamedTextColor.GREEN));
         } catch (IOException e) {
-            plugin.getLogger().warning("Could not write report.json: " + e.getMessage());
-            sender.sendMessage(Component.text("[PluginTriage] Failed to write report.json - "
+            plugin.getLogger().warning("Could not write report: " + e.getMessage());
+            sender.sendMessage(Component.text("[PluginTriage] Failed to write report - "
                     + "check the server log.", NamedTextColor.RED));
         }
     }
@@ -181,7 +250,8 @@ public final class PluginTriageCommand implements CommandExecutor, TabCompleter 
         TextComponent.Builder line = Component.text()
                 .append(Component.text(icon + " ", color))
                 .append(Component.text(name, color, TextDecoration.BOLD))
-                .append(Component.text(" " + version, NamedTextColor.GRAY));
+                .append(Component.text(" " + version, NamedTextColor.GRAY))
+                .append(Component.text(" " + riskBadge(r.risk()), r.risk().level().color()));
 
         if (!r.issues().isEmpty()) {
             String summaries = r.issues().stream()
@@ -191,6 +261,17 @@ public final class PluginTriageCommand implements CommandExecutor, TabCompleter 
             line.append(Component.text(" — " + summaries, color));
         }
         return line.build();
+    }
+
+    /** Bracket-style risk badge, e.g. "[MEDIUM]". */
+    private static String riskBadge(RiskScore score) {
+        return switch (score.level()) {
+            case SAFE -> "[safe]";
+            case LOW -> "[low]";
+            case MEDIUM -> "[medium]";
+            case HIGH -> "[high]";
+            case CRITICAL -> "[critical]";
+        };
     }
 
     // ---------------------------------------------------------------------
@@ -204,6 +285,7 @@ public final class PluginTriageCommand implements CommandExecutor, TabCompleter 
                 .append(Component.newline());
         detail(out, "Version", meta.version());
         detail(out, "Status", r.status().name());
+        detail(out, "Risk", r.risk().level().name() + " (score " + r.risk().total() + ")");
         detail(out, "Main class", meta.mainClass().isEmpty() ? "-" : meta.mainClass());
         detail(out, "API version", meta.apiVersion() == null ? "(not declared)" : meta.apiVersion());
         detail(out, "Author(s)", meta.authors().isEmpty() ? "-" : String.join(", ", meta.authors()));
@@ -212,6 +294,12 @@ public final class PluginTriageCommand implements CommandExecutor, TabCompleter 
         detail(out, "Depends", meta.depend().isEmpty() ? "-" : String.join(", ", meta.depend()));
         detail(out, "Soft depends", meta.softDepend().isEmpty() ? "-" : String.join(", ", meta.softDepend()));
         detail(out, "Last update", lastUpdateText(r));
+        if (!r.risk().breakdown().isEmpty()) {
+            detail(out, "Risk breakdown", String.join(", ",
+                    r.risk().breakdown().entrySet().stream()
+                            .map(e -> e.getKey() + "=" + e.getValue())
+                            .toList()));
+        }
 
         if (r.issues().isEmpty()) {
             out.append(Component.text("No known issues.", NamedTextColor.GREEN));
@@ -223,6 +311,67 @@ public final class PluginTriageCommand implements CommandExecutor, TabCompleter 
                         .append(Component.text(issue.message(), NamedTextColor.WHITE))
                         .append(Component.newline());
             }
+        }
+        return out.build();
+    }
+
+    /** Runtime-metrics sub-view (Feature 2). */
+    private Component renderRuntime(PluginScanResult r) {
+        PluginMetrics m = r.metrics();
+        TextComponent.Builder out = Component.text();
+        out.append(Component.text("===== Runtime: " + r.metadata().name() + " =====",
+                        NamedTextColor.AQUA, TextDecoration.BOLD))
+                .append(Component.newline());
+        out.append(Component.text("Memory:       ", NamedTextColor.GRAY))
+                .append(Component.text(m.estimatedBytes() == null ? "(unknown)"
+                                : formatBytes(m.estimatedBytes()), NamedTextColor.WHITE))
+                .append(Component.newline());
+        out.append(Component.text("Scheduled:    ", NamedTextColor.GRAY))
+                .append(Component.text(m.scheduledTasks() == null ? "(unknown)" : m.scheduledTasks().toString(),
+                        NamedTextColor.WHITE))
+                .append(Component.newline());
+        out.append(Component.text("Listeners:    ", NamedTextColor.GRAY))
+                .append(Component.text(m.listenerCount() == null ? "(unknown)" : m.listenerCount().toString(),
+                        NamedTextColor.WHITE))
+                .append(Component.newline());
+        out.append(Component.text("Last error:   ", NamedTextColor.GRAY))
+                .append(Component.text(m.lastError() == null ? "(none captured)" : m.lastError(),
+                        NamedTextColor.WHITE))
+                .append(Component.newline());
+        return out.build();
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return String.format("%.1f KB", bytes / 1024.0);
+        return String.format("%.1f MB", bytes / (1024.0 * 1024.0));
+    }
+
+    /** Sub-command render: lists every conflict-type issue across all plugins. */
+    private Component renderConflicts(List<PluginScanResult> results) {
+        TextComponent.Builder out = Component.text();
+        out.append(Component.text("===== Plugin Triage conflicts =====",
+                NamedTextColor.AQUA, TextDecoration.BOLD)).append(Component.newline());
+        boolean any = false;
+        for (String code : List.of("COMMAND_COLLISION", "PERMISSION_COLLISION",
+                "LISTENER_OVERLAP", "SHADING_COLLISION")) {
+            long count = results.stream().flatMap(r -> r.issues().stream())
+                    .filter(i -> code.equals(i.code())).count();
+            if (count == 0) continue;
+            any = true;
+            out.append(Component.text(code + ": " + count + " occurrence(s)",
+                    NamedTextColor.YELLOW)).append(Component.newline());
+            for (PluginScanResult r : results) {
+                for (Issue i : r.issues()) {
+                    if (code.equals(i.code())) {
+                        out.append(Component.text("  - " + r.metadata().name() + ": " + i.message(),
+                                NamedTextColor.WHITE)).append(Component.newline());
+                    }
+                }
+            }
+        }
+        if (!any) {
+            out.append(Component.text("No conflicts found.", NamedTextColor.GREEN));
         }
         return out.build();
     }

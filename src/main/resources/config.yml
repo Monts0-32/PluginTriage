@@ -27,3 +27,54 @@ http-timeout-seconds: 10
 # Scan plugins automatically on startup. Disable to scan only via
 # /plugintriage.
 scan-on-startup: true
+
+# ============================================================
+#  PluginTriage nested config (new keys; legacy top-level keys
+#  above are still honoured)
+# ============================================================
+plugintriage:
+
+  # Scan depth used by /plugintriage. The startup scan is always
+  # BASIC regardless of this setting (it stays under 5s).
+  # basic    - load health + api-version + staleness
+  # standard - + dependency graph + conflicts + duplicate libs
+  # deep     - + runtime metrics + bytecode (removed APIs)
+  scan:
+    depth: standard
+
+  # Risk-classification weights. The sum becomes a 0-100+ score; the
+  # bucket boundaries live in RiskLevel.
+  risk:
+    weights:
+      apiVersionGap: 6
+      apiVersionTooNew: 100
+      stalePerDay: 1
+      deprecatedApiPerHit: 8
+      missingHardDep: 35
+      brokenHardDep: 40
+      cyclicDep: 30
+      apiMismatchDep: 12
+      missingSoftDep: 3
+      failedToLoad: 100
+      duplicatePlugin: 30
+      shadingCollision: 12
+      commandCollision: 15
+      permCollision: 8
+      listenerOverlap: 10
+
+  # Top-level package prefixes (slash-separated) to ignore in the
+  # shading-collision scan. Add shared-everywhere libraries here.
+  libraries:
+    ignore-prefixes:
+      - "org/bouncycastle"
+
+  # Default export format used by /plugintriage export when
+  # --format is not given.
+  export:
+    default-format: json   # json | txt | html
+
+  # Whether to run the deep runtime-metrics collector (memory +
+  # task/listener counts + last error). Disable if reflection probes
+  # cause trouble on your server.
+  metrics:
+    enabled: true
